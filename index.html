@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎲 Indovina il Numero</title>
+  <style>
+    * { box-sizing: border-box; }
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:'Comic Sans MS', cursive, sans-serif;
+      background: radial-gradient(circle at top, #2c3e50, #111827 72%);
+      color:#fff;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+    }
+    .app{
+      width:min(980px, calc(100vw - 24px));
+      background:rgba(15, 23, 42, 0.84);
+      border:2px solid rgba(255,255,255,.12);
+      border-radius:28px;
+      padding:24px;
+      box-shadow:0 18px 50px rgba(0,0,0,.35);
+      backdrop-filter: blur(10px);
+      position:relative;
+    }
+    h1{
+      margin:0 0 8px;
+      text-align:center;
+      font-size:clamp(2rem, 4vw, 3.2rem);
+      color:#f1c40f;
+      text-shadow:0 2px 0 rgba(0,0,0,.35);
+    }
+    .subtitle{
+      text-align:center;
+      margin:0 0 18px;
+      opacity:.9;
+      line-height:1.5;
+    }
+    .topbar{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      justify-content:center;
+      margin-bottom:16px;
+    }
+    .btn{
+      border:0;
+      border-radius:14px;
+      padding:12px 18px;
+      font:inherit;
+      font-weight:700;
+      cursor:pointer;
+      color:white;
+      background:#34495e;
+      transition:transform .15s ease, background .15s ease, box-shadow .15s ease;
+      box-shadow:0 8px 18px rgba(0,0,0,.18);
+    }
+    .btn:hover{ transform:translateY(-2px); background:#2ecc71; }
+    .btn:active{ transform:translateY(1px) scale(.98); }
+    .btn.secondary{ background:#8e44ad; }
+    .btn.secondary:hover{ background:#9b59b6; }
+    .btn:disabled{ opacity:.5; cursor:not-allowed; transform:none; }
+    .btn:disabled:hover{ background:#34495e; }
+
+    .scoreboard{
+      display:flex;
+      gap:12px;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      margin-bottom:14px;
+      font-size:1rem;
+    }
+    .pill{
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:999px;
+      padding:10px 14px;
+      min-width:130px;
+      text-align:center;
+    }
+
+    .screen{ display:none; }
+    .screen.show{ display:block; }
+
+    .playfield{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:22px;
+      width:100%;
+      height:min(62vh,520px);
+      border-radius:22px;
+      border:2px dashed rgba(255,255,255,0.14);
+      background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      padding:20px;
+    }
+
+    .range{
+      font-size:1.1rem;
+      opacity:.9;
+      text-align:center;
+    }
+
+    .guessBox{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+      justify-content:center;
+    }
+    .guessInput{
+      width:140px;
+      font:inherit;
+      font-size:1.4rem;
+      font-weight:700;
+      text-align:center;
+      padding:12px 10px;
+      border-radius:14px;
+      border:2px solid rgba(255,255,255,.18);
+      background:rgba(255,255,255,.08);
+      color:#fff;
+    }
+    .guessInput:focus{
+      outline:none;
+      border-color:#2ecc71;
+    }
+    .guessInput::-webkit-outer-spin-button,
+    .guessInput::-webkit-inner-spin-button{
+      -webkit-appearance:none;
+      margin:0;
+    }
+
+    .attemptsTrack{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      justify-content:center;
+      max-width:520px;
+    }
+    .attemptDot{
+      min-width:44px;
+      padding:6px 10px;
+      border-radius:10px;
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.14);
+      font-size:.95rem;
+      text-align:center;
+    }
+    .attemptDot.high{ background:rgba(231,76,60,.35); }
+    .attemptDot.low{ background:rgba(52,152,219,.35); }
+
+    .hint{
+      font-size:clamp(1.3rem, 2.6vw, 1.9rem);
+      font-weight:700;
+      text-align:center;
+      min-height:1.4em;
+    }
+    .hint.high{ color:#ff6b6b; }
+    .hint.low{ color:#5dade2; }
+    .hint.win{ color:#2ecc71; }
+
+    .message{
+      text-align:center;
+      margin-top:14px;
+      min-height:1.5em;
+      font-weight:700;
+      line-height:1.4;
+    }
+    .footer{
+      margin-top:14px;
+      text-align:center;
+      opacity:.85;
+      font-size:.95rem;
+    }
+
+    .game-end{
+      text-align:center;
+      padding:22px 10px 6px;
+    }
+    .result{
+      font-size:clamp(1.4rem, 3vw, 2.3rem);
+      margin:10px 0 6px;
+      color:#f1c40f;
+    }
+
+    @media (max-width:640px){
+      .app{ padding:16px; border-radius:20px; }
+      .pill{ min-width: calc(50% - 6px); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section id="homeScreen" class="screen show">
+      <h1>🎲 Indovina il Numero</h1>
+      <p class="subtitle">Il computer pensa un numero segreto: indovinalo con meno tentativi possibile.<br>Ogni round l'intervallo si allarga e i tentativi diminuiscono.</p>
+
+      <div class="topbar">
+        <button class="btn" id="startBtn">Gioca</button>
+        <button class="btn secondary" id="resetBtn">Reset</button>
+        <button class="btn" id="commentsBtn">Commenti</button>
+        <button class="btn" id="funBtn">fun.games</button>
+      </div>
+
+      <div class="game-end">
+        <div class="result">Ragiona con logica, non a caso.</div>
+        <p class="footer">Un gioco di deduzione e fortuna.</p>
+      </div>
+    </section>
+
+    <section id="gameScreen" class="screen">
+      <h1>🎲 Indovina il Numero</h1>
+      <div class="scoreboard">
+        <div class="pill">Punti: <span id="score">0</span></div>
+        <div class="pill">Round: <span id="round">1</span></div>
+        <div class="pill">Tentativi: <span id="attemptsLeft">7</span></div>
+      </div>
+
+      <div class="topbar">
+        <button class="btn secondary" id="backBtn">⬅ Torna alla home</button>
+      </div>
+
+      <div class="playfield">
+        <p class="range" id="rangeText">Numero segreto tra 1 e 50</p>
+        <div class="guessBox">
+          <input type="number" class="guessInput" id="guessInput" placeholder="?" />
+          <button class="btn" id="guessBtn">Prova</button>
+        </div>
+        <p class="hint" id="hint">Fai il tuo primo tentativo!</p>
+        <div class="attemptsTrack" id="attemptsTrack"></div>
+      </div>
+      <div class="message" id="message">Inserisci un numero e premi "Prova".</div>
+      <div class="footer">Più vai avanti, più l'intervallo si allarga e i tentativi diminuiscono.</div>
+    </section>
+
+    <section id="endScreen" class="screen">
+      <h1>🎲 Indovina il Numero</h1>
+      <div class="game-end">
+        <div class="result" id="finalScore">Hai totalizzato 0 punti!</div>
+        <p class="subtitle" id="finalMessage">Hai indovinato bene... o quasi.</p>
+        <div class="topbar">
+          <button class="btn" id="playAgainBtn">Gioca ancora</button>
+          <button class="btn secondary" id="backHomeBtn">Torna alla home</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const homeScreen = document.getElementById('homeScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const endScreen = document.getElementById('endScreen');
+
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const commentsBtn = document.getElementById('commentsBtn');
+    const funBtn = document.getElementById('funBtn');
+    const backBtn = document.getElementById('backBtn');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+    const backHomeBtn = document.getElementById('backHomeBtn');
+
+    const scoreEl = document.getElementById('score');
+    const roundEl = document.getElementById('round');
+    const attemptsLeftEl = document.getElementById('attemptsLeft');
+    const rangeText = document.getElementById('rangeText');
+    const guessInput = document.getElementById('guessInput');
+    const guessBtn = document.getElementById('guessBtn');
+    const hintEl = document.getElementById('hint');
+    const attemptsTrack = document.getElementById('attemptsTrack');
+    const messageEl = document.getElementById('message');
+    const finalScore = document.getElementById('finalScore');
+    const finalMessage = document.getElementById('finalMessage');
+
+    let score = 0;
+    let round = 1;
+    let running = false;
+    let secretNumber = 0;
+    let rangeMax = 50;
+    let attemptsMax = 7;
+    let attemptsLeft = 7;
+
+    function showScreen(screen) {
+      homeScreen.classList.remove('show');
+      gameScreen.classList.remove('show');
+      endScreen.classList.remove('show');
+      screen.classList.add('show');
+    }
+
+    function updateUI() {
+      scoreEl.textContent = score;
+      roundEl.textContent = round;
+      attemptsLeftEl.textContent = attemptsLeft;
+    }
+
+    function setupRound() {
+      rangeMax = 40 + (round - 1) * 15;
+      attemptsMax = Math.max(4, 8 - Math.floor((round - 1) / 2));
+      attemptsLeft = attemptsMax;
+      secretNumber = 1 + Math.floor(Math.random() * rangeMax);
+
+      rangeText.textContent = 'Numero segreto tra 1 e ' + rangeMax;
+      hintEl.textContent = 'Fai il tuo primo tentativo!';
+      hintEl.className = 'hint';
+      guessInput.value = '';
+      guessInput.min = 1;
+      guessInput.max = rangeMax;
+      guessInput.disabled = false;
+      guessBtn.disabled = false;
+
+      attemptsTrack.innerHTML = '';
+      for (let i = 0; i < attemptsMax; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'attemptDot';
+        dot.textContent = '?';
+        attemptsTrack.appendChild(dot);
+      }
+
+      updateUI();
+      guessInput.focus();
+    }
+
+    function markAttempt(index, kind, value) {
+      const dot = attemptsTrack.children[index];
+      if (!dot) return;
+      dot.textContent = value;
+      dot.classList.add(kind);
+    }
+
+    function handleGuess() {
+      if (!running) return;
+      const raw = guessInput.value.trim();
+      if (raw === '') return;
+      const guess = parseInt(raw, 10);
+      if (Number.isNaN(guess) || guess < 1 || guess > rangeMax) {
+        messageEl.textContent = 'Inserisci un numero tra 1 e ' + rangeMax + '.';
+        return;
+      }
+
+      const attemptIndex = attemptsMax - attemptsLeft;
+
+      if (guess === secretNumber) {
+        markAttempt(attemptIndex, 'low', guess);
+        attemptsTrack.children[attemptIndex].classList.remove('high', 'low');
+        attemptsTrack.children[attemptIndex].style.background = 'rgba(46,204,113,.4)';
+        hintEl.textContent = 'Esatto! Era ' + secretNumber + '!';
+        hintEl.className = 'hint win';
+        const gained = Math.max(2, attemptsLeft * 2);
+        score += gained;
+        round += 1;
+        updateUI();
+        messageEl.textContent = '+' + gained + ' punti! Prossimo round...';
+        guessInput.disabled = true;
+        guessBtn.disabled = true;
+        setTimeout(() => {
+          if (running) setupRound();
+        }, 1400);
+        return;
+      }
+
+      attemptsLeft -= 1;
+
+      if (guess < secretNumber) {
+        hintEl.textContent = 'Troppo basso! Prova più alto.';
+        hintEl.className = 'hint low';
+        markAttempt(attemptIndex, 'low', guess);
+      } else {
+        hintEl.textContent = 'Troppo alto! Prova più basso.';
+        hintEl.className = 'hint high';
+        markAttempt(attemptIndex, 'high', guess);
+      }
+
+      updateUI();
+      guessInput.value = '';
+      guessInput.focus();
+
+      if (attemptsLeft <= 0) {
+        messageEl.textContent = 'Tentativi finiti! Il numero era ' + secretNumber + '.';
+        hintEl.textContent = 'Il numero era ' + secretNumber + '.';
+        hintEl.className = 'hint high';
+        guessInput.disabled = true;
+        guessBtn.disabled = true;
+        setTimeout(() => endGame(), 1400);
+      } else {
+        messageEl.textContent = 'Tentativi rimasti: ' + attemptsLeft;
+      }
+    }
+
+    function startGame() {
+      score = 0;
+      round = 1;
+      running = true;
+      updateUI();
+      showScreen(gameScreen);
+      setupRound();
+      messageEl.textContent = 'Inserisci un numero e premi "Prova".';
+    }
+
+    function resetGame() {
+      running = false;
+      score = 0;
+      round = 1;
+      updateUI();
+      guessInput.value = '';
+      hintEl.textContent = 'Fai il tuo primo tentativo!';
+      hintEl.className = 'hint';
+      attemptsTrack.innerHTML = '';
+      messageEl.textContent = 'Inserisci un numero e premi "Prova".';
+      showScreen(homeScreen);
+    }
+
+    function endGame() {
+      running = false;
+      finalScore.textContent = 'Hai totalizzato ' + score + ' punti!';
+      if (score < 10) {
+        finalMessage.textContent = 'La fortuna non era dalla tua parte stavolta.';
+      } else if (score < 30) {
+        finalMessage.textContent = 'Ottima deduzione! Hai indovinato parecchi numeri.';
+      } else {
+        finalMessage.textContent = 'Incredibile! Hai un vero istinto da indovino.';
+      }
+      showScreen(endScreen);
+    }
+
+    guessBtn.addEventListener('click', handleGuess);
+    guessInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleGuess();
+    });
+
+    startBtn.addEventListener('click', startGame);
+    playAgainBtn.addEventListener('click', startGame);
+    resetBtn.addEventListener('click', resetGame);
+    backBtn.addEventListener('click', resetGame);
+    backHomeBtn.addEventListener('click', resetGame);
+    commentsBtn.addEventListener('click', () => window.open('https://github.com/wmichaeljackson/indovina-il-numero/discussions/1', '_blank'));
+    funBtn.addEventListener('click', () => location.href = 'https://wmichaeljackson.github.io/fun.games/');
+
+    updateUI();
+    showScreen(homeScreen);
+  </script>
+</body>
+</html>
